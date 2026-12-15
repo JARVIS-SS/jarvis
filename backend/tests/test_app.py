@@ -184,7 +184,7 @@ def test_gemini_provider_builds_request_and_joins_response_parts(monkeypatch):
         "السؤال الحالي",
     )
 
-    assert reply == "أهلًا\\nبك"
+    assert reply == "أهلًا\nبك"
     assert captured["timeout"] == 35
     assert captured["request"].full_url.endswith("/models/gemini-test:generateContent")
     assert captured["request"].get_header("X-goog-api-key") == "unit-test-key"
