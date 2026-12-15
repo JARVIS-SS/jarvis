@@ -13,7 +13,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-للتفعيل المجاني: افتح [Google AI Studio](https://aistudio.google.com/app/apikey)، أنشئ مفتاح Gemini، ثم ضعه في `GEMINI_API_KEY` داخل `.env`. اترك `GEMINI_MODEL=gemini-2.5-flash` كما هو مبدئيًا. لا ترسل المفتاح لأحد ولا تضعه في ملفات الواجهة أو في Git. الخطة المجانية وحدودها وتوفر النموذج تخضع لشروط Google وبلد الحساب. الواجهة تستخدم `http://localhost:8000` افتراضيًا؛ إذا غيّرت العنوان، أنشئ `frontend/.env.local` وضع فيه `NEXT_PUBLIC_API_URL=http://localhost:8000` (عدّل العنوان حسب إعدادك).
+للتفعيل المجاني: افتح [Google AI Studio](https://aistudio.google.com/app/apikey)، أنشئ مفتاح Gemini، ثم ضعه في `GEMINI_API_KEY` داخل `.env`. اترك `GEMINI_MODEL=gemini-2.5-flash` كما هو مبدئيًا. لا ترسل المفتاح لأحد ولا تضعه في ملفات الواجهة أو في Git. الخطة المجانية وحدودها وتوفر النموذج تخضع لشروط Google وبلد الحساب. الواجهة تستخدم `http://localhost:8000` افتراضيًا؛ إذا غيّرت العنوان، أنشئ `frontend/.env.local` وضع فيه `NEXT_PUBLIC_API_URL=http://localhost:8000` (عدّل العنوان حسب إعدادك). عند النشر، اجعل `NEXT_PUBLIC_API_URL` عنوان خادم API العام عبر HTTPS، واضبط `CORS_ORIGINS` في الخادم على عنوان الواجهة الدقيق، مثل `https://your-app.example`؛ افصل أكثر من عنوان بفاصلة. لا تستخدم `*` كإعداد إنتاجي.
 
 ### 2. تشغيل الواجهة
 
@@ -90,7 +90,7 @@ python -m uvicorn backend.app.main:app --reload --port 8000
 
 - **`npm` أو `python` غير معروف:** ثبّت Node.js وPython وأعد فتح الطرفية للتأكد من تحديث PATH.
 - **المنفذ 3000 أو 8000 مستخدم:** أوقف العملية القديمة أو اختر منفذًا آخر للخادم، ثم حدّث `NEXT_PUBLIC_API_URL` في `frontend/.env.local` ليتطابق معه.
-- **الواجهة لا تتصل بالخادم:** تأكد من تشغيل الخادمين في نافذتين، وافحص `/health`. إذا غيّرت عنوان API، تحقق من قيمة `NEXT_PUBLIC_API_URL` ثم أعد تشغيل Next.js.
+- **الواجهة لا تتصل بالخادم:** تأكد من تشغيل الخادمين في نافذتين، وافحص `/health`. إذا غيّرت عنوان API، تحقق من قيمة `NEXT_PUBLIC_API_URL` ثم أعد تشغيل Next.js. عند استخدام نطاقات مختلفة، أضف نطاق الواجهة كاملًا إلى `CORS_ORIGINS` في الخادم.
 - **أخطاء المكتبات:** من جذر المشروع أعد تشغيل `npm install --prefix frontend`، ثم فعّل `.venv` وأعد `python -m pip install -r backend/requirements.txt`.
 - **خطأ من Gemini:** راجع `GEMINI_API_KEY` و`GEMINI_MODEL` في `.env`، وتأكد من تفعيل النموذج وتوفر الحصة المجانية لحسابك. أعد تشغيل الخادم بعد أي تعديل.
 - **الميكروفون لا يعمل:** اسمح بالوصول إليه من إعدادات المتصفح، واستخدم متصفحًا يدعم Web Speech API. يظل بإمكانك الكتابة يدويًا.

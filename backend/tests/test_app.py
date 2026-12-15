@@ -129,3 +129,16 @@ def test_chat_history_tasks_and_memory_are_saved_per_user(client):
 def test_private_endpoints_reject_missing_authentication(client):
     assert client.get("/api/sessions").status_code == 401
     assert client.post("/api/sessions").status_code == 401
+
+def test_cors_allows_local_frontend(client):
+    response = client.options(
+        "/api/sessions",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "authorization",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
