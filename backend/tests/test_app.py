@@ -10,6 +10,7 @@ from backend.app import main
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "DB_DIR", tmp_path)
+    monkeypatch.setattr(db, "DB_PATH", tmp_path / "jarvis-test.db")
     db.init_db()
     monkeypatch.setattr(main, "GEMINI_API_KEY", "")
     monkeypatch.setattr(main, "OPENAI_API_KEY", "")
