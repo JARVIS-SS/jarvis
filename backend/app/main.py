@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.app.config import GEMINI_API_KEY, GEMINI_MODEL, MODEL_NAME, OPENAI_API_KEY
 from backend.app.db import init_db
 from backend.app.routes.auth import router as auth_router
 from backend.app.routes.chat import router as api_router
@@ -22,5 +23,21 @@ app.include_router(memory_router)
 
 
 @app.get('/health')
-def health() -> dict[str, str]:
-    return {'status': 'ok', 'service': 'jarvis-backend'}
+def health() -> dict[str, str | bool]:
+    if GEMINI_API_KEY:
+        provider = 'gemini'
+        model = GEMINI_MODEL
+    elif OPENAI_API_KEY:
+        provider = 'openai'
+        model = MODEL_NAME
+    else:
+        provider = 'none'
+        model = ''
+
+    return {
+        'status': 'ok',
+        'service': 'jarvis-backend',
+        'ai_configured': bool(provider != 'none'),
+        'ai_provider': provider,
+        'ai_model': model,
+    }
