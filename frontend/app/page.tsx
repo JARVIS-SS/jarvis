@@ -7,12 +7,15 @@ type Message = { role: 'user' | 'assistant'; content: string };
 type Task = { id: number; title: string; due_at: string | null; completed: boolean; created_at: string };
 type ChatSession = { id: string; title: string; created_at: string; updated_at: string };
 type User = { id: number; email: string };
+type ApiHealth = 'checking' | 'online' | 'offline';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 export default function HomePage() {
   const [token, setToken] = useState('');
   const [user, setUser] = useState<User | null>(null);
+  const [apiHealth, setApiHealth] = useState<ApiHealth>('checking');
+  const [aiProvider, setAiProvider] = useState('unknown');
   const [authReady, setAuthReady] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -31,6 +34,25 @@ export default function HomePage() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const notifiedTaskIds = useMemo(() => new Set<number>(), []);
   const authHeaders = useCallback(() => ({ Authorization: `Bearer ${token}` }), [token]);
+
+  useEffect(() => {
+    let active = true;
+    const checkHealth = async () => {
+      try {
+        const response = await fetch(`${API_URL}/health`, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Backend unavailable');
+        const data = await response.json();
+        if (!active) return;
+        setApiHealth('online');
+        setAiProvider(typeof data.ai_provider === 'string' ? data.ai_provider : 'unknown');
+      } catch {
+        if (active) setApiHealth('offline');
+      }
+    };
+    checkHealth();
+    const interval = window.setInterval(checkHealth, 30000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, []);
 
   const loadSessions = useCallback(async (authToken = token) => {
     const response = await fetch(`${API_URL}/api/sessions`, { headers: { Authorization: `Bearer ${authToken}` } });
@@ -197,7 +219,7 @@ export default function HomePage() {
   </form></main>;
 
   return <main className="shell">
-    <header className="topbar"><div className="brand"><div className="logo">J</div><div><span className="eyebrow">مساعدك الشخصي</span><h1>جارفيس</h1></div></div><div className="account"><span className="status"><i /> {user.email}</span><button className="secondary-button" type="button" onClick={logout}>خروج</button></div></header>
+    <header className="topbar"><div className="brand"><div className="logo">J</div><div><span className="eyebrow">مساعدك الشخصي</span><h1>جارفيس</h1></div></div><div className="account"><span className={`status ${apiHealth === 'offline' ? 'status-offline' : ''}`}><i /> {apiHealth === 'checking' ? 'جارٍ فحص الخادم…' : apiHealth === 'offline' ? 'الخادم غير متصل' : aiProvider === 'none' ? 'الخادم متصل · فعّل محرك AI' : aiProvider === 'gemini' ? 'الخادم متصل · Gemini' : aiProvider === 'openai' ? 'الخادم متصل · OpenAI' : 'الخادم متصل'}</span><span className="account-email">{user.email}</span><button className="secondary-button" type="button" onClick={logout}>خروج</button></div></header>
     <section className="hero"><span className="eyebrow">مساحة العمل</span><h2>أهلًا بك، كيف أساعدك؟</h2><p>محادثاتك ومهامك محفوظة في حسابك. اكتب أو استخدم التحكم الصوتي.</p></section>
     <div className="workspace"><aside className="session-panel"><div className="section-heading"><h2>محادثاتي</h2><button className="new-session" type="button" onClick={createSession}>+ جديدة</button></div><ul className="session-list">{sessions.map((session) => <li className={session.id === activeSession ? 'selected-session' : ''} key={session.id}><button className="session-select" type="button" onClick={() => setActiveSession(session.id)}>{session.title}</button><button className="session-delete" type="button" aria-label={`حذف ${session.title}`} onClick={() => deleteSession(session.id)}>×</button></li>)}</ul></aside>
     <div className="workspace-main">
