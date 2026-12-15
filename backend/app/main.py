@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.config import GEMINI_API_KEY, GEMINI_MODEL, MODEL_NAME, OPENAI_API_KEY
 from backend.app.db import init_db
-from backend.app.auth import get_current_user
 from backend.app.routes.auth import router as auth_router
 from backend.app.routes.chat import router as api_router
 from backend.app.routes.memory import router as memory_router
