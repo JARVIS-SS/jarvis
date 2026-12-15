@@ -200,7 +200,7 @@ def generate_gemini_reply(system_prompt: str, history: list[dict[str, str]], mes
         with urlopen(request, timeout=35) as response:
             data = json.loads(response.read().decode('utf-8'))
         parts = data['candidates'][0]['content']['parts']
-        reply = '\\n'.join(part.get('text', '') for part in parts if part.get('text')).strip()
+        reply = '\n'.join(part.get('text', '') for part in parts if part.get('text')).strip()
         if not reply:
             raise ValueError('Gemini returned an empty response')
         return reply
