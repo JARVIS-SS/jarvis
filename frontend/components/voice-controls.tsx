@@ -18,6 +18,13 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 };
 
+function removeWakePhrase(text: string): string {
+  return text
+    .replace(/(?:^|\s|[,،.!؟])(?:(?:يا|hey)\s*)?(?:جارفيس|جارفس|jarvis)(?=$|\s|[,،.!؟])/giu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 type VoiceControlsProps = {
   onTranscript: (transcript: string) => void;
   textToSpeak: string;
@@ -26,6 +33,7 @@ type VoiceControlsProps = {
 export default function VoiceControls({ onTranscript, textToSpeak }: VoiceControlsProps) {
   const [recording, setRecording] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [language, setLanguage] = useState<'ar-EG' | 'en-US'>('ar-EG');
   const [message, setMessage] = useState('');
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
@@ -48,7 +56,7 @@ export default function VoiceControls({ onTranscript, textToSpeak }: VoiceContro
     }
 
     const recognition = new Recognition();
-    recognition.lang = 'ar-EG';
+    recognition.lang = language;
     recognition.interimResults = false;
     recognition.continuous = false;
     recognition.onresult = (event) => {
@@ -58,8 +66,13 @@ export default function VoiceControls({ onTranscript, textToSpeak }: VoiceContro
         .join(' ')
         .trim();
       if (transcript) {
-        onTranscript(transcript);
-        setMessage('تم تحويل كلامك إلى نص. راجعه ثم أرسله.');
+        const command = removeWakePhrase(transcript);
+        if (command) {
+          onTranscript(command);
+          setMessage(command === transcript ? 'تم تحويل كلامك إلى نص. راجعه ثم أرسله.' : 'تم التقاط نداء جارفيس واستخراج طلبك. راجعه ثم أرسله.');
+        } else {
+          setMessage('سمعت نداء جارفيس، لكن لم ألتقط طلبًا بعد. اضغط الميكروفون وقل طلبك.');
+        }
       }
     };
     recognition.onerror = (event) => {
@@ -94,7 +107,7 @@ export default function VoiceControls({ onTranscript, textToSpeak }: VoiceContro
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    utterance.lang = 'ar-EG';
+    utterance.lang = language;
     utterance.onend = () => setSpeaking(false);
     utterance.onerror = () => {
       setSpeaking(false);
@@ -107,17 +120,31 @@ export default function VoiceControls({ onTranscript, textToSpeak }: VoiceContro
 
   return (
     <div className="voice-controls" aria-label="التحكم الصوتي">
-      <div className="voice-buttons">
-        <button className={`voice-button ${recording ? 'is-recording' : ''}`} type="button" onClick={toggleRecording} aria-pressed={recording}>
-          <span aria-hidden="true">{recording ? '■' : '🎙'}</span> {recording ? 'إيقاف التسجيل' : 'تحدث إلى جارفيس'}
-        </button>
-        <button className="voice-button" type="button" onClick={toggleSpeech} aria-pressed={speaking} disabled={!textToSpeak.trim()}>
-          <span aria-hidden="true">{speaking ? '■' : '🔊'}</span> {speaking ? 'إيقاف القراءة' : 'استمع للرد'}
-        </button>
+      <div className="voice-toolbar">
+        <label className="voice-language">
+          <span>لغة الصوت</span>
+          <select
+            value={language}
+            disabled={recording || speaking}
+            onChange={(event) => setLanguage(event.target.value as 'ar-EG' | 'en-US')}
+            aria-label="اختيار لغة الصوت"
+          >
+            <option value="ar-EG">العربية</option>
+            <option value="en-US">English</option>
+          </select>
+        </label>
+        <div className="voice-buttons">
+          <button className={`voice-button ${recording ? 'is-recording' : ''}`} type="button" onClick={toggleRecording} aria-pressed={recording}>
+            <span aria-hidden="true">{recording ? '■' : '🎙'}</span> {recording ? 'إيقاف التسجيل' : 'تحدث إلى جارفيس'}
+          </button>
+          <button className="voice-button" type="button" onClick={toggleSpeech} aria-pressed={speaking} disabled={!textToSpeak.trim()}>
+            <span aria-hidden="true">{speaking ? '■' : '🔊'}</span> {speaking ? 'إيقاف القراءة' : 'استمع للرد'}
+          </button>
+        </div>
       </div>
       {recording && <p className="voice-status" role="status">جارٍ الاستماع… تكلّم الآن.</p>}
       {message && <p className="voice-status" role="status">{message}</p>}
-      <p className="voice-hint">الصوت يستخدم ميزات المتصفح؛ قد يطلب إذن الميكروفون، وتختلف اللغة والأصوات المتاحة حسب الجهاز.</p>
+      <p className="voice-hint">اختر العربية أو الإنجليزية قبل التحدث. دعم التعرّف على الصوت والأصوات المتاحة يعتمد على المتصفح والجهاز.</p>
     </div>
   );
 }
