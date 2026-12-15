@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app import db
 from backend.app import main
+from backend.app.routes import chat as chat_routes
 
 
 @pytest.fixture()
@@ -142,3 +145,51 @@ def test_cors_allows_local_frontend(client):
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
 
+
+def test_gemini_provider_builds_request_and_joins_response_parts(monkeypatch):
+    captured = {}
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+
+        def read(self):
+            return json.dumps({
+                "candidates": [{
+                    "content": {
+                        "parts": [{"text": "أهلًا"}, {"text": "بك"}]
+                    }
+                }]
+            }).encode("utf-8")
+
+    def fake_urlopen(request, timeout):
+        captured["request"] = request
+        captured["timeout"] = timeout
+        captured["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    monkeypatch.setattr(chat_routes, "GEMINI_API_KEY", "unit-test-key")
+    monkeypatch.setattr(chat_routes, "GEMINI_MODEL", "gemini-test")
+    monkeypatch.setattr(chat_routes, "urlopen", fake_urlopen)
+
+    reply = chat_routes.generate_gemini_reply(
+        "أنت مساعد مفيد",
+        [
+            {"role": "user", "content": "السؤال السابق"},
+            {"role": "assistant", "content": "الإجابة السابقة"},
+        ],
+        "السؤال الحالي",
+    )
+
+    assert reply == "أهلًا\nبك"
+    assert captured["timeout"] == 35
+    assert captured["request"].full_url.endswith("/models/gemini-test:generateContent")
+    assert captured["request"].get_header("X-goog-api-key") == "unit-test-key"
+    assert captured["payload"]["systemInstruction"]["parts"][0]["text"] == "أنت مساعد مفيد"
+    assert [item["role"] for item in captured["payload"]["contents"]] == [
+        "user", "model", "user"
+    ]
+    assert captured["payload"]["contents"][-1]["parts"][0]["text"] == "السؤال الحالي"
