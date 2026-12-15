@@ -3,13 +3,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Optional
 from uuid import uuid4
+import json
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
 from backend.app.auth import get_current_user
-from backend.app.config import MODEL_NAME, OPENAI_API_KEY
+from backend.app.config import GEMINI_API_KEY, GEMINI_MODEL, MODEL_NAME, OPENAI_API_KEY
 from backend.app.db import get_connection
 
 router = APIRouter(prefix='/api')
@@ -166,6 +170,47 @@ def delete_task(
             raise HTTPException(status_code=404, detail='المهمة غير موجودة.')
 
 
+def generate_gemini_reply(system_prompt: str, history: list[dict[str, str]], message: str) -> str:
+    """Call Gemini from the backend; the API key is never sent to the browser."""
+    contents = [
+        {
+            'role': 'model' if item['role'] == 'assistant' else 'user',
+            'parts': [{'text': item['content']}],
+        }
+        for item in history
+        if item['role'] in ('user', 'assistant')
+    ]
+    contents.append({'role': 'user', 'parts': [{'text': message}]})
+    payload = {
+        'systemInstruction': {'parts': [{'text': system_prompt}]},
+        'contents': contents,
+        'generationConfig': {'temperature': 0.7, 'maxOutputTokens': 900},
+    }
+    model = quote(GEMINI_MODEL, safe='-._')
+    request = Request(
+        f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+        data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
+        headers={
+            'Content-Type': 'application/json',
+            'x-goog-api-key': GEMINI_API_KEY,
+        },
+        method='POST',
+    )
+    try:
+        with urlopen(request, timeout=35) as response:
+            data = json.loads(response.read().decode('utf-8'))
+        parts = data['candidates'][0]['content']['parts']
+        reply = '\n'.join(part.get('text', '') for part in parts if part.get('text')).strip()
+        if not reply:
+            raise ValueError('Gemini returned an empty response')
+        return reply
+    except (HTTPError, URLError, TimeoutError, ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail='تعذر الحصول على رد من Gemini. تحقق من مفتاح Gemini المجاني واسم النموذج واتصال الخادم، ثم حاول مجددًا.',
+        ) from exc
+
+
 @router.post('/chat')
 def chat(
     request: ChatRequest,
@@ -224,13 +269,9 @@ def chat(
         + memory_context
     )
 
-    if not OPENAI_API_KEY:
-        reply = (
-            'أنا جاهز للمحادثة، لكن محرك الذكاء الاصطناعي غير مفعّل بعد. '
-            'أضف OPENAI_API_KEY إلى ملف .env على الخادم ثم أعد تشغيله. '
-            'لا ترسل المفتاح داخل المحادثة أو تضعه في ملفات الواجهة.'
-        )
-    else:
+    if GEMINI_API_KEY:
+        reply = generate_gemini_reply(system_prompt, history_messages, message)
+    elif OPENAI_API_KEY:
         try:
             client = OpenAI(api_key=OPENAI_API_KEY, timeout=35.0, max_retries=1)
             result = client.chat.completions.create(
@@ -251,6 +292,12 @@ def chat(
                 status_code=502,
                 detail='تعذر الاتصال بمحرك الذكاء الاصطناعي. تحقق من اتصال الخادم ومفتاح API وإعدادات النموذج، ثم حاول مجددًا.',
             ) from exc
+    else:
+        reply = (
+            'أنا جاهز للمحادثة، لكن محرك الذكاء الاصطناعي غير مفعّل بعد. '
+            'أنشئ مفتاح Gemini من Google AI Studio وضعه في GEMINI_API_KEY داخل ملف .env على الخادم. '
+            'لا ترسل المفتاح داخل المحادثة أو تضعه في ملفات الواجهة.'
+        )
 
     with get_connection() as conn:
         conn.executemany(
