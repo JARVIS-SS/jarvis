@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.config import GEMINI_API_KEY, GEMINI_MODEL, MODEL_NAME, OPENAI_API_KEY
+from backend.app.config import CORS_ORIGINS, GEMINI_API_KEY, GEMINI_MODEL, MODEL_NAME, OPENAI_API_KEY
 from backend.app.db import init_db
 from backend.app.routes.auth import router as auth_router
 from backend.app.routes.chat import router as api_router
@@ -10,7 +10,7 @@ from backend.app.routes.memory import router as memory_router
 app = FastAPI(title='Jarvis API', version='0.5.0')
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['http://localhost:3000', 'http://127.0.0.1:3000'],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=False,
     allow_methods=['GET', 'POST', 'PATCH', 'DELETE'],
     allow_headers=['Authorization', 'Content-Type'],
