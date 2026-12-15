@@ -6,7 +6,7 @@
 
 راجع [دليل التشغيل المحلي بالعربية](docs/LOCAL_SETUP_AR.md) لتعليمات Windows وmacOS وLinux. الواجهة على `http://localhost:3000`، وفحص الخادم على `http://localhost:8000/health`، ووثائق API على `http://localhost:8000/docs`.
 
-المتطلبات: Node.js 20+ وPython 3.11+. انسخ `.env.example` إلى `.env` في جذر المشروع. مفتاح `OPENAI_API_KEY` مطلوب للردود الفعلية فقط؛ لا تضع المفتاح في ملفات الواجهة أو Git.
+المتطلبات: Node.js 20+ وPython 3.11+. انسخ `.env.example` إلى `.env` في جذر المشروع. للحصول على ردود ذكية دون اشتراك مدفوع، اضبط `GEMINI_API_KEY` من Google AI Studio في ملف `.env` على الخادم. يستخدم جارفيس Gemini أولًا، ويمكنه استخدام OpenAI كخيار احتياطي. لا تضع أي مفتاح في ملفات الواجهة أو Git.
 
 ## الاختبارات
 
