@@ -20,8 +20,8 @@ type SpeechWindow = Window & {
 
 function removeWakePhrase(text: string): string {
   return text
-    .replace(/(?:^|\\s|[,،.!؟])(?:(?:يا|hey)\\s*)?(?:جارفيس|جارفس|jarvis)(?=$|\\s|[,،.!؟])/giu, ' ')
-    .replace(/\\s+/g, ' ')
+    .replace(/(?:^|\s|[,،.!؟])(?:(?:يا|hey)\s*)?(?:جارفيس|جارفس|jarvis)(?=$|\s|[,،.!؟])/giu, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
