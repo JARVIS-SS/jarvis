@@ -18,6 +18,13 @@ type SpeechWindow = Window & {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 };
 
+function removeWakePhrase(text: string): string {
+  return text
+    .replace(/(?:^|\\s|[,،.!؟])(?:(?:يا|hey)\\s*)?(?:جارفيس|جارفس|jarvis)(?=$|\\s|[,،.!؟])/giu, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
+
 type VoiceControlsProps = {
   onTranscript: (transcript: string) => void;
   textToSpeak: string;
@@ -59,8 +66,13 @@ export default function VoiceControls({ onTranscript, textToSpeak }: VoiceContro
         .join(' ')
         .trim();
       if (transcript) {
-        onTranscript(transcript);
-        setMessage('تم تحويل كلامك إلى نص. راجعه ثم أرسله.');
+        const command = removeWakePhrase(transcript);
+        if (command) {
+          onTranscript(command);
+          setMessage(command === transcript ? 'تم تحويل كلامك إلى نص. راجعه ثم أرسله.' : 'تم التقاط نداء جارفيس واستخراج طلبك. راجعه ثم أرسله.');
+        } else {
+          setMessage('سمعت نداء جارفيس، لكن لم ألتقط طلبًا بعد. اضغط الميكروفون وقل طلبك.');
+        }
       }
     };
     recognition.onerror = (event) => {
