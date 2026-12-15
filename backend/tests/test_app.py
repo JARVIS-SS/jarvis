@@ -17,6 +17,8 @@ def client(tmp_path, monkeypatch):
     db.init_db()
     monkeypatch.setattr(main, "GEMINI_API_KEY", "")
     monkeypatch.setattr(main, "OPENAI_API_KEY", "")
+    monkeypatch.setattr(chat_routes, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(chat_routes, "OPENAI_API_KEY", "")
     return TestClient(main.app)
 
 
